@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shugyo – 100 days of disciplined practice</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛰️</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kurenaido&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfaf6; --ink:#25221d; --soft:#6d675c; --moss:#7d9150; --moss-d:#4f6130;
+  --seal:#c4412b; --line:#e4dfd2; --card:#fffdf8;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#1b1a17; --ink:#efeadd; --soft:#a49d8d; --moss:#9bb46a; --moss-d:#b9d08a;
+    --seal:#e0644a; --line:#38352e; --card:#23211d;
+  }
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Zen Kurenaido","Segoe Print","Bradley Hand",cursive,sans-serif;font-size:18px;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+.kanji{font-family:"Shippori Mincho",Georgia,serif;font-size:clamp(46px,14vw,70px);line-height:1;color:var(--seal);margin:4px 0 0;font-weight:700}
+h1{font-family:"Shippori Mincho",Georgia,serif;font-size:clamp(30px,9vw,46px);line-height:1.1;margin:0;font-weight:700}
+.sub{color:var(--soft);letter-spacing:.06em;margin:2px 0 12px;font-size:15px}
+.def{margin:0 0 6px}
+.def b{font-weight:400;background:linear-gradient(transparent 55%,color-mix(in srgb,var(--moss) 45%,transparent) 55%)}
+.rule{color:var(--soft);font-size:15px;margin:0 0 14px}
+.scene{width:100%;height:auto;display:block;border-radius:6px}
+#climber{transition:transform .9s ease}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+label{display:block;color:var(--soft);font-size:15px;margin-bottom:6px}
+input[type=text],input[type=time]{font:inherit;font-size:19px;padding:9px 12px;border:2px solid var(--ink);border-radius:8px;background:transparent;color:var(--ink);color-scheme:light dark}
+input[type=text]{width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--moss);outline-offset:2px}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{background:var(--ink);color:var(--paper);border:0;border-radius:8px;padding:12px 18px;font-size:19px;width:100%;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--soft);border:1px solid var(--line);width:auto;font-size:15px;padding:8px 12px;margin:0}
+.btn.ghost:hover{border-color:var(--soft)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:14px 0 4px;scrollbar-width:thin}
+.tab{flex:none;border:2px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;font-size:16px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab[aria-selected=true]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.tab.add{border-style:dashed;color:var(--soft)}
+.stats{display:flex;gap:10px;margin:12px 0}
+.stat{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 4px;background:var(--card)}
+.stat b{display:block;font-family:"Shippori Mincho",Georgia,serif;font-size:28px}
+.stat span{font-size:14px;color:var(--soft)}
+.vow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.vow strong{font-family:"Shippori Mincho",Georgia,serif;font-size:22px;word-break:break-word}
+.seal{display:inline-grid;place-items:center;width:34px;height:34px;background:var(--seal);color:#fff;border-radius:4px;transform:rotate(-4deg);font-family:"Shippori Mincho",serif;font-weight:700;flex:none}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(4px,1.6vw,9px);margin-top:14px}
+.c{aspect-ratio:1;border-radius:50%;border:0;padding:0;position:relative;background:transparent;color:var(--soft);font-size:clamp(9px,2.6vw,13px);display:grid;place-items:center}
+.c svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.c .ring{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;opacity:.5}
+.c .fill{fill:var(--moss);opacity:0;transition:opacity .35s}
+.c.done .fill{opacity:.92}.c.done .ring{opacity:.9;stroke:var(--moss-d)}
+.c.done{color:#fff}
+.c.today .ring{stroke:var(--seal);stroke-width:3.4;opacity:1}
+.c.today{animation:pulse 1.8s ease-in-out infinite;color:var(--ink)}
+.c.mile{font-weight:700}
+.c:disabled{cursor:default}
+@keyframes pulse{50%{transform:scale(1.14)}}
+.quote{text-align:center;font-size:19px;margin:20px 8px 6px;min-height:3em}
+.note{border-left:4px solid var(--seal);padding:8px 12px;margin-top:14px;background:var(--card);border-radius:0 8px 8px 0}
+.win{text-align:center;border:2px solid var(--moss);border-radius:10px;padding:14px;margin-top:14px;font-family:"Shippori Mincho",serif;font-size:22px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hint{color:var(--soft);font-size:14px;margin:8px 0 0}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:10px;color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.c.today{animation:none}.c .fill,#climber{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="kanji" lang="ja">修行</div>
+  <h1>Shugyo</h1>
+  <p class="sub">Disciplined practice</p>
+  <p class="def">Shugyō is a Japanese concept of continuous disciplined practice. It is not about quick results, but about <b>showing up daily, refining your craft, and improving through repetition.</b></p>
+  <p class="rule">Climb for 100 days. Miss a day and that habit starts again at the base.</p>
+
+  <svg class="scene" id="scene" viewBox="0 0 600 300" role="img" aria-label="A climber ascending a mountain path toward the summit as days are completed">
+    <defs>
+      <filter id="wc" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="7" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="8"/>
+        <feGaussianBlur stdDeviation="0.5"/>
+      </filter>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4dcb8"/><stop offset="1" stop-color="#fbf4e4"/></linearGradient>
+    </defs>
+    <rect width="600" height="300" fill="url(#sky)"/>
+    <g filter="url(#wc)">
+      <circle cx="505" cy="72" r="36" fill="#d9573a" opacity=".8"/>
+      <path d="M-20 300 L-20 200 L80 140 L170 215 L240 190 L240 300Z" fill="#b7c29a" opacity=".7"/>
+      <path d="M300 300 L430 175 L500 205 L560 150 L620 200 L620 300Z" fill="#b7c29a" opacity=".7"/>
+      <path d="M-20 300 L120 172 L200 202 L330 42 L450 192 L520 152 L620 300Z" fill="#8a9d68" opacity=".9"/>
+      <path d="M330 42 L296 90 L316 84 L330 100 L346 80 L366 92Z" fill="#fbfaf6" opacity=".95"/>
+      <path d="M-20 300 L-20 262 L120 236 L260 262 L420 240 L620 266 L620 300Z" fill="#5a6e3b"/>
+    </g>
+    <g filter="url(#wc)" fill="none" stroke="#25221d" stroke-width="3" stroke-linecap="round" opacity=".75">
+      <path d="M130 70 q9 -8 18 0 q9 -8 18 0"/><path d="M420 40 q7 -6 14 0 q7 -6 14 0"/>
+    </g>
+    <path id="trail" d="M50 276 C150 268 210 252 175 230 C140 208 265 204 302 182 C352 158 250 142 284 120 C308 104 342 98 330 70" fill="none" stroke="#f5ecd8" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9" opacity=".95"/>
+    <g id="camps"></g>
+    <g id="flag"><path d="M330 70 V44" stroke="#25221d" stroke-width="2.5"/><path d="M330 44 L350 51 L330 58Z" fill="#c4412b"/></g>
+    <g id="climber" style="transform:translate(50px,276px)">
+      <circle cx="0" cy="-16" r="4.5" fill="#25221d"/>
+      <path d="M-4 -12 L4 -12 L3 -2 L-3 -2Z" fill="#c4412b"/>
+      <path d="M0 -2 L-3 8 M0 -2 L3 8 M-4 -10 L-9 -4 M4 -10 L9 -16" stroke="#25221d" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M9 -16 V8" stroke="#8a6a3b" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </svg>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Your habits"></div>
+
+  <section id="setup" class="panel" hidden>
+    <label for="what">What is the one thing?</label>
+    <input id="what" type="text" maxlength="60" placeholder="e.g. 50 push-ups, write 300 words, walk 5 km" autocomplete="off">
+    <button class="btn" id="begin">Begin day 1</button>
+    <button class="btn ghost" id="cancelAdd" style="margin-top:8px" hidden>Cancel</button>
+  </section>
+
+  <section id="track" hidden>
+    <div class="panel vow">
+      <div><div style="color:var(--soft);font-size:14px">My one thing</div><strong id="vow"></strong></div>
+      <span class="seal" aria-hidden="true">修</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="sDay">0</b><span>days in a row</span></div>
+      <div class="stat"><b id="sBest">0</b><span>best run</span></div>
+      <div class="stat"><b id="sTry">1</b><span>attempt</span></div>
+    </div>
+    <div id="due" class="note" hidden></div>
+    <div id="msg" class="note" hidden></div>
+    <div id="win" class="win" hidden>100 days. You reached the summit. 🎌</div>
+    <button class="btn" id="mark">I did it today</button>
+    <div class="grid" id="grid" role="list"></div>
+    <p class="quote" id="quote"></p>
+
+    <div class="panel">
+      <label for="rtime">Daily reminder</label>
+      <div class="row">
+        <input id="rtime" type="time">
+        <button class="btn ghost" id="rset">Set reminder</button>
+        <button class="btn ghost" id="roff" hidden>Turn off</button>
+      </div>
+      <p class="hint" id="rhint"></p>
+    </div>
+
+    <div class="foot">
+      <span>Saved on this device only.</span>
+      <button class="btn ghost" id="del">Delete this habit</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  var KEY="shugyo100.v2", OLD="shugyo100.v1", MAXH=8;
+  var QUOTES=[
+    "Small and daily beats big and someday.",
+    "Showing up is the practice.",
+    "You don’t need to feel like it. You need to do it.",
+    "One step, then the next. That is the whole mountain.",
+    "Refine a little each day. Repetition does the rest.",
+    "Motivation is weather. This is climate.",
+    "Don’t negotiate with yourself. Just show up.",
+    "Every filled circle is a promise kept to yourself."
+  ];
+  var RINGS=[
+    "M20 3.5 C30 2 38 10 37 20 C36 31 28 38 19 37 C9 36 2 28 3 19 C4 10 12 3.5 21 3.4",
+    "M21 3 C31 4 37 12 37 21 C37 30 29 37 20 37 C10 37 3 30 3 20 C3 11 11 4 20 3.2",
+    "M19 3.6 C29 3 38 11 36.6 21 C35.5 31 27 38 18 36.6 C9 35 3 27 3.4 18 C4 10 11 4.4 20 3"
+  ];
+  var $=function(i){return document.getElementById(i)};
+  var adding=false, S=load();
+
+  function uid(){return "h"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function blank(name){return {id:uid(),name:name,days:[],best:0,attempts:1,reset:null,remind:"",notified:""}}
+  function load(){
+    try{
+      var r=localStorage.getItem(KEY);
+      if(r){var o=JSON.parse(r);if(o&&Array.isArray(o.habits))return o}
+      var old=localStorage.getItem(OLD);
+      if(old){
+        var p=JSON.parse(old);
+        if(p&&p.name){var h=blank(p.name);h.days=p.days||[];h.best=p.best||0;h.attempts=p.attempts||1;h.reset=p.reset;return {habits:[h],active:h.id}}
+      }
+    }catch(e){}
+    return {habits:[],active:null};
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  function H(){for(var i=0;i<S.habits.length;i++)if(S.habits[i].id===S.active)return S.habits[i];return S.habits[0]||null}
+  function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function diff(a,b){var x=a.split("-"),y=b.split("-");return Math.round((Date.UTC(+x[0],x[1]-1,+x[2])-Date.UTC(+y[0],y[1]-1,+y[2]))/864e5)}
+  function doneToday(h){return h.days[h.days.length-1]===today()}
+
+  function checkMiss(){
+    S.habits.forEach(function(h){
+      var last=h.days[h.days.length-1];
+      if(last&&diff(today(),last)>1&&h.days.length<100){
+        h.best=Math.max(h.best,h.days.length);h.reset=h.days.length;h.days=[];h.attempts++;
+      }
+    });
+    save();
+  }
+
+  /* ---- mountain ---- */
+  var trail=$("trail"), TL=0;
+  function pt(f){return trail.getPointAtLength(TL*f)}
+  function buildCamps(){
+    TL=trail.getTotalLength();
+    var g=$("camps"),html="";
+    for(var i=1;i<10;i++){var p=pt(i/10);html+='<circle class="camp" data-i="'+i+'" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4.5" fill="#fbfaf6" stroke="#25221d" stroke-width="1.6"/>'}
+    g.innerHTML=html;
+  }
+  function moveClimber(n){
+    var p=pt(Math.min(n,100)/100);
+    $("climber").style.transform="translate("+p.x.toFixed(1)+"px,"+p.y.toFixed(1)+"px)";
+    var camps=document.querySelectorAll(".camp");
+    for(var i=0;i<camps.length;i++)camps[i].setAttribute("fill",(+camps[i].getAttribute("data-i")*10<=n)?"#7d9150":"#fbfaf6");
+  }
+
+  /* ---- render ---- */
+  function renderTabs(){
+    var t=$("tabs");t.innerHTML="";
+    S.habits.forEach(function(h){
+      var b=document.createElement("button");b.className="tab";b.setAttribute("role","tab");
+      b.setAttribute("aria-selected",String(!adding&&h.id===S.active));
+      b.textContent=h.name+" · "+h.days.length;
+      b.onclick=function(){S.active=h.id;adding=false;save();render()};
+      t.appendChild(b);
+    });
+    if(S.habits.length<MAXH){
+      var a=document.createElement("button");a.className="tab add";a.textContent="+ New habit";
+      a.onclick=function(){adding=true;render();$("what").focus()};
+      t.appendChild(a);
+    }
+  }
+  function ring(i){return '<svg viewBox="0 0 40 40" aria-hidden="true"><circle class="fill" cx="20" cy="20" r="17"/><path class="ring" d="'+RINGS[i%3]+'"/></svg>'}
+
+  function render(){
+    var h=H();
+    var showSetup=adding||!h;
+    $("setup").hidden=!showSetup;$("track").hidden=showSetup;
+    $("cancelAdd").hidden=!(adding&&h);
+    renderTabs();
+    if(showSetup){moveClimber(0);return}
+    var n=h.days.length,dt=doneToday(h);
+    moveClimber(n);
+    $("vow").textContent=h.name;
+    $("sDay").textContent=n;$("sBest").textContent=Math.max(h.best,n);$("sTry").textContent=h.attempts;
+    var m=$("msg");
+    if(h.reset!==null){m.hidden=false;m.textContent="You missed a day, so this habit is back at the base (you reached day "+h.reset+"). That’s the rule. Begin again today."}
+    else m.hidden=true;
+    $("win").hidden=n<100;
+    var b=$("mark");b.hidden=n>=100;b.disabled=dt;b.style.opacity=dt?.55:1;
+    b.textContent=dt?"Done for today. Come back tomorrow.":"I did it today (day "+(n+1)+")";
+    var g=$("grid");g.innerHTML="";
+    for(var i=1;i<=100;i++){
+      var c=document.createElement("button");
+      var isDone=i<=n,isToday=!dt&&i===n+1&&n<100;
+      c.className="c"+(isDone?" done":"")+(isToday?" today":"")+(i%10===0?" mile":"");
+      c.innerHTML=ring(i)+'<span style="position:relative">'+i+'</span>';
+      c.setAttribute("role","listitem");
+      c.setAttribute("aria-label","Day "+i+(isDone?", done":isToday?", today":", locked"));
+      c.disabled=!(isToday||(dt&&i===n));
+      (function(isToday){c.onclick=function(){isToday?mark():undo()}})(isToday);
+      g.appendChild(c);
+    }
+    $("quote").textContent=QUOTES[(n+new Date().getDate())%QUOTES.length];
+    renderReminder(h);dueCheck();
+  }
+
+  function mark(){var h=H();if(!h||doneToday(h))return;h.days.push(today());h.reset=null;h.best=Math.max(h.best,h.days.length);save();render()}
+  function undo(){var h=H();if(!h||!doneToday(h))return;h.days.pop();save();render()}
+
+  /* ---- reminders ---- */
+  function renderReminder(h){
+    $("rtime").value=h.remind||"";
+    $("roff").hidden=!h.remind;
+    var txt="";
+    if(h.remind){
+      txt="Reminder set for "+h.remind+" daily. ";
+      if("Notification" in window){
+        txt+=Notification.permission==="granted"?"Browser alerts are on while this page is open.":Notification.permission==="denied"?"Browser alerts are blocked in your settings.":"";
+      }
+    }else txt="Pick a time, then set the reminder.";
+    txt+=" Alerts show while this page is open.";
+    $("rhint").textContent=txt;
+  }
+  function dueCheck(){
+    var h=H(),box=$("due");
+    if(!h){box.hidden=true;return}
+    var now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+    var due=h.remind&&hm>=h.remind&&!doneToday(h)&&h.days.length<100;
+    box.hidden=!due;
+    if(due)box.textContent="Time to practice: "+h.name+". Today’s circle is waiting.";
+  }
+  function notifyTick(){
+    var now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),ch=false;
+    S.habits.forEach(function(h){
+      if(h.remind&&hm>=h.remind&&!doneToday(h)&&h.days.length<100&&h.notified!==today()){
+        h.notified=today();ch=true;
+        try{if("Notification" in window&&Notification.permission==="granted")new Notification("Shugyo: "+h.name,{body:"Show up today. Keep the climb unbroken."})}catch(e){}
+      }
+    });
+    if(ch)save();
+    dueCheck();
+  }
+  $("rset").onclick=function(){
+    var h=H(),v=$("rtime").value;
+    if(!h)return;
+    if(!v){$("rtime").focus();return}
+    h.remind=v;h.notified="";save();
+    var done=function(){renderReminder(h);notifyTick()};
+    if("Notification" in window&&Notification.permission==="default"){
+      try{var p=Notification.requestPermission(done);if(p&&p.then)p.then(done)}catch(e){done()}
+    }else done();
+  };
+  $("roff").onclick=function(){var h=H();h.remind="";save();render()};
+  /* ---- actions ---- */
+  $("begin").onclick=function(){
+    var v=$("what").value.trim();
+    if(!v){$("what").focus();return}
+    var h=blank(v);S.habits.push(h);S.active=h.id;adding=false;$("what").value="";save();render();
+  };
+  $("what").addEventListener("keydown",function(e){if(e.key==="Enter")$("begin").click()});
+  $("cancelAdd").onclick=function(){adding=false;render()};
+  $("mark").onclick=mark;
+  $("del").onclick=function(){
+    var h=H();
+    if(h&&confirm("Delete “"+h.name+"” and its progress on this device?")){
+      S.habits=S.habits.filter(function(x){return x.id!==h.id});
+      S.active=S.habits[0]?S.habits[0].id:null;adding=false;save();render();
+    }
+  };
+
+  buildCamps();checkMiss();render();
+  setInterval(notifyTick,20000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){checkMiss();render();notifyTick()}});
+})();
+</script>
+</body>
+</html>
