@@ -69,6 +69,16 @@ button{font:inherit;cursor:pointer;color:inherit}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .hint{color:var(--soft);font-size:14px;margin:8px 0 0}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;gap:10px;color:var(--soft);font-size:14px}
+.team h2{font-family:"Shippori Mincho",Georgia,serif;font-size:22px;margin:0 0 4px}
+.team .row input{flex:1;min-width:120px;width:auto}
+.mem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+.mem b{font-family:"Shippori Mincho",Georgia,serif}
+.hrow{margin-top:8px;font-size:15px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:3px 0}
+.bar i{display:block;height:100%;background:var(--moss)}
+.feed{margin:12px 0 0;padding:0;list-style:none;font-size:15px;color:var(--soft)}
+.feed li{padding:3px 0}
+.share{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--soft);margin:0 0 10px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.c.today{animation:none}.c .fill,#climber{transition:none}}
 </style>
@@ -132,6 +142,7 @@ button{font:inherit;cursor:pointer;color:inherit}
       <div class="stat"><b id="sBest">0</b><span>best run</span></div>
       <div class="stat"><b id="sTry">1</b><span>attempt</span></div>
     </div>
+    <label class="share" id="shareWrap" hidden><input type="checkbox" id="shareH"> Share this habit with my group</label>
     <div id="due" class="note" hidden></div>
     <div id="msg" class="note" hidden></div>
     <div id="win" class="win" hidden>100 days. You reached the summit. 🎌</div>
@@ -154,11 +165,36 @@ button{font:inherit;cursor:pointer;color:inherit}
       <button class="btn ghost" id="del">Delete this habit</button>
     </div>
   </section>
+  <section id="team" class="panel team">
+    <h2>Friends group</h2>
+    <p class="hint" id="tHint"></p>
+    <div id="tJoin">
+      <div class="row">
+        <input id="gName" type="text" maxlength="20" placeholder="Your name" autocomplete="given-name" aria-label="Your name">
+        <input id="gCode" type="text" maxlength="12" placeholder="Group code" autocapitalize="characters" aria-label="Group code">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="gJoin">Join group</button>
+        <button class="btn ghost" id="gNew">Create new group</button>
+      </div>
+    </div>
+    <div id="tLive" hidden>
+      <div class="row" style="justify-content:space-between">
+        <strong id="gTitle"></strong>
+        <span class="row"><button class="btn ghost" id="gInvite">Invite friends</button><button class="btn ghost" id="gLeave">Leave</button></span>
+      </div>
+      <p class="hint" id="tSum"></p>
+      <div id="tList"></div>
+      <ul class="feed" id="tFeed"></ul>
+    </div>
+  </section>
 </main>
 
 <script>
 (function(){
   var KEY="shugyo100.v2", OLD="shugyo100.v1", MAXH=8;
+  /* Paste your Firebase Realtime Database URL between the quotes to switch on Friends groups */
+  var DB="https://shugyo-561fd-default-rtdb.firebaseio.com", poll=null, syncT=null;
   var QUOTES=[
     "Small and daily beats big and someday.",
     "Showing up is the practice.",
@@ -191,7 +227,7 @@ button{font:inherit;cursor:pointer;color:inherit}
     }catch(e){}
     return {habits:[],active:null};
   }
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}schedSync()}
   function H(){for(var i=0;i<S.habits.length;i++)if(S.habits[i].id===S.active)return S.habits[i];return S.habits[0]||null}
   function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
   function diff(a,b){var x=a.split("-"),y=b.split("-");return Math.round((Date.UTC(+x[0],x[1]-1,+x[2])-Date.UTC(+y[0],y[1]-1,+y[2]))/864e5)}
@@ -251,6 +287,7 @@ button{font:inherit;cursor:pointer;color:inherit}
     var n=h.days.length,dt=doneToday(h);
     moveClimber(n);
     $("vow").textContent=h.name;
+    $("shareWrap").hidden=!S.group;$("shareH").checked=h.share!==false;
     $("sDay").textContent=n;$("sBest").textContent=Math.max(h.best,n);$("sTry").textContent=h.attempts;
     var m=$("msg");
     if(h.reset!==null){m.hidden=false;m.textContent="You missed a day, so this habit is back at the base (you reached day "+h.reset+"). That’s the rule. Begin again today."}
@@ -288,7 +325,7 @@ button{font:inherit;cursor:pointer;color:inherit}
         txt+=Notification.permission==="granted"?"Browser alerts are on while this page is open.":Notification.permission==="denied"?"Browser alerts are blocked in your settings.":"";
       }
     }else txt="Pick a time, then set the reminder.";
-    txt+=" Alerts show while this page is open.";
+    txt+=" For alerts when the app is closed, set a daily alarm in your phone’s Clock or Reminders app.";
     $("rhint").textContent=txt;
   }
   function dueCheck(){
@@ -338,7 +375,88 @@ button{font:inherit;cursor:pointer;color:inherit}
     }
   };
 
-  buildCamps();checkMiss();render();
+  /* ---- friends group ---- */
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
+  function base(){return DB.replace(/\/+$/,"")+"/groups/"+S.group.code}
+  function schedSync(){if(!DB||!S.group)return;clearTimeout(syncT);syncT=setTimeout(push,1200)}
+  function push(){
+    if(!DB||!S.group)return;
+    var body={name:S.group.name,t:Date.now(),habits:S.habits.filter(function(h){return h.share!==false}).map(function(h){
+      return {n:h.name,d:h.days.length,l:h.days[h.days.length-1]||""}})};
+    fetch(base()+"/members/"+S.group.mid+".json",{method:"PUT",body:JSON.stringify(body)}).then(pull).catch(function(){});
+  }
+  function pull(){
+    if(!DB||!S.group)return;
+    fetch(base()+".json").then(function(r){return r.json()}).then(function(d){drawTeam((d&&d.members)||{})})
+      .catch(function(){$("tSum").textContent="Can’t reach the group right now. Check your internet."});
+  }
+  function drawTeam(ms){
+    var tl=$("tList"),fd=$("tFeed");tl.innerHTML="";fd.innerHTML="";
+    var done=0,feed=[];
+    var rows=Object.keys(ms).map(function(id){
+      var m=ms[id]||{},hs=m.habits||[],any=false,who=String(m.name||"Friend");
+      if(!Array.isArray(hs))hs=Object.keys(hs).map(function(k){return hs[k]});
+      hs=hs.map(function(h){
+        var l=h.l||"",gap=l?diff(today(),l):99,d=gap>1?0:Math.min(+h.d||0,100);
+        if(l===today())any=true;
+        if(l&&gap<=1)feed.push({who:who,h:String(h.n||""),d:d,gap:gap});
+        return {n:String(h.n||""),d:d,gap:gap,l:l};
+      });
+      if(any)done++;
+      return {id:id,name:who,hs:hs,top:Math.max.apply(null,[0].concat(hs.map(function(h){return h.d})))};
+    }).sort(function(a,b){return b.top-a.top});
+    rows.forEach(function(r){
+      var c=el("div","mem");
+      c.appendChild(el("b","",r.name+(r.id===S.group.mid?" (you)":"")));
+      if(!r.hs.length)c.appendChild(el("div","hrow hint","No shared habits yet."));
+      r.hs.forEach(function(h){
+        var w=el("div","hrow"),bar=el("div","bar"),i=el("i");
+        var st=h.l===today()?"✓ done today":h.gap===1?"not yet today":h.l?"streak reset":"just started";
+        w.appendChild(el("div","",h.n+" · day "+h.d+" · "+st));
+        i.style.width=h.d+"%";bar.appendChild(i);w.appendChild(bar);c.appendChild(w);
+      });
+      tl.appendChild(c);
+    });
+    $("tSum").textContent=done+" of "+rows.length+" done today"+(rows.length<2?" · invite friends to join you":"");
+    feed.sort(function(a,b){return a.gap-b.gap}).slice(0,8).forEach(function(f){
+      fd.appendChild(el("li","",f.who+" · "+f.h+" · day "+f.d+" · "+(f.gap===0?"today":"yesterday")));
+    });
+  }
+  function groupUI(){
+    var g=S.group;
+    $("tJoin").hidden=!!g||!DB;$("tLive").hidden=!g||!DB;$("shareWrap").hidden=!g;
+    $("tHint").textContent=!DB?"Group sharing isn’t switched on in this copy yet. The person who hosts the app adds a free database link once.":
+      g?"Friends in this group see your progress on shared habits.":"Pick a name and a group code. Share the code so you can all see each other’s progress.";
+    clearInterval(poll);
+    if(g&&DB){$("gTitle").textContent="Group "+g.code;$("gName").value=g.name;push();poll=setInterval(function(){if(!document.hidden)pull()},30000)}
+  }
+  function join(code){
+    var n=$("gName").value.trim().slice(0,20),c=(code||$("gCode").value).toUpperCase().replace(/[^A-Z0-9]/g,"");
+    if(!n){$("gName").focus();return}
+    if(c.length<4){$("gCode").focus();return}
+    S.group={code:c,name:n,mid:(S.group&&S.group.mid)||uid()};save();groupUI();render();
+  }
+  $("gJoin").onclick=function(){join()};
+  $("gNew").onclick=function(){
+    var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",b=new Uint8Array(6),c="";
+    crypto.getRandomValues(b);for(var i=0;i<6;i++)c+=A[b[i]%32];
+    $("gCode").value=c;join(c);
+  };
+  $("gLeave").onclick=function(){
+    if(!confirm("Leave this group? Your progress stays on this phone."))return;
+    var g=S.group;S.group=null;save();
+    try{fetch(DB.replace(/\/+$/,"")+"/groups/"+g.code+"/members/"+g.mid+".json",{method:"DELETE"})}catch(e){}
+    groupUI();render();
+  };
+  $("gInvite").onclick=function(){
+    var t="Join my Shugyo 100-day habit group! Group code: "+S.group.code+"\n"+location.origin+location.pathname+"?g="+S.group.code;
+    if(navigator.share)navigator.share({text:t}).catch(function(){});
+    else if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$("tSum").textContent="Invite copied. Paste it in your chat."});
+  };
+  $("shareH").onchange=function(){var h=H();if(h){h.share=this.checked;save()}};
+  try{var q=new URLSearchParams(location.search).get("g");if(q&&!S.group){$("gCode").value=q.toUpperCase().replace(/[^A-Z0-9]/g,"");if(DB)setTimeout(function(){$("team").scrollIntoView()},300)}}catch(e){}
+
+  buildCamps();checkMiss();render();groupUI();
   setInterval(notifyTick,20000);
   document.addEventListener("visibilitychange",function(){if(!document.hidden){checkMiss();render();notifyTick()}});
 })();
