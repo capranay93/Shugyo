@@ -79,6 +79,16 @@ button{font:inherit;cursor:pointer;color:inherit}
 .feed{margin:12px 0 0;padding:0;list-style:none;font-size:15px;color:var(--soft)}
 .feed li{padding:3px 0}
 .share{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--soft);margin:0 0 10px}
+.gscene svg{width:100%;height:auto;display:block;border-radius:8px;margin-top:10px}
+.gscene .mc{cursor:pointer}
+.gscene text{font-family:inherit;font-size:13px;fill:#25221d;paint-order:stroke;stroke:#fbf4e4;stroke-width:3px}
+.mem.sel{border-color:var(--moss);box-shadow:0 0 0 2px var(--moss)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--line);margin-right:3px}
+.dot.on{background:var(--moss)}
+.cheers{display:flex;gap:6px;margin-top:10px}
+.cheers button{border:1px solid var(--line);background:transparent;border-radius:16px;padding:2px 12px;font-size:18px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.ins li{color:var(--ink)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.c.today{animation:none}.c .fill,#climber{transition:none}}
 </style>
@@ -183,7 +193,11 @@ button{font:inherit;cursor:pointer;color:inherit}
         <strong id="gTitle"></strong>
         <span class="row"><button class="btn ghost" id="gInvite">Invite friends</button><button class="btn ghost" id="gLeave">Leave</button></span>
       </div>
+      <div id="tScene" class="gscene"></div>
       <p class="hint" id="tSum"></p>
+      <div id="tCheer" class="note" hidden></div>
+      <div class="stats" id="tStats"></div>
+      <ul class="feed ins" id="tIns"></ul>
       <div id="tList"></div>
       <ul class="feed" id="tFeed"></ul>
     </div>
@@ -237,7 +251,7 @@ button{font:inherit;cursor:pointer;color:inherit}
     S.habits.forEach(function(h){
       var last=h.days[h.days.length-1];
       if(last&&diff(today(),last)>1&&h.days.length<100){
-        h.best=Math.max(h.best,h.days.length);h.reset=h.days.length;h.days=[];h.attempts++;
+        h.hist=(h.hist||[]).concat(h.days);h.best=Math.max(h.best,h.days.length);h.reset=h.days.length;h.days=[];h.attempts++;
       }
     });
     save();
@@ -382,17 +396,40 @@ button{font:inherit;cursor:pointer;color:inherit}
   function push(){
     if(!DB||!S.group)return;
     var body={name:S.group.name,t:Date.now(),habits:S.habits.filter(function(h){return h.share!==false}).map(function(h){
-      return {n:h.name,d:h.days.length,l:h.days[h.days.length-1]||""}})};
+      var all=(h.hist||[]).concat(h.days),w="";for(var i=13;i>=0;i--)w+=all.indexOf(ds(i))>-1?"1":"0";
+      return {n:h.name,d:h.days.length,l:h.days[h.days.length-1]||"",w:w}})};
     fetch(base()+"/members/"+S.group.mid+".json",{method:"PUT",body:JSON.stringify(body)}).then(pull).catch(function(){});
   }
   function pull(){
     if(!DB||!S.group)return;
-    fetch(base()+".json").then(function(r){return r.json()}).then(function(d){drawTeam((d&&d.members)||{})})
+    fetch(base()+".json").then(function(r){return r.json()}).then(function(d){drawTeam((d&&d.members)||{},(d&&d.cheers)||{})})
       .catch(function(){$("tSum").textContent="Can’t reach the group right now. Check your internet."});
   }
-  function drawTeam(ms){
-    var tl=$("tList"),fd=$("tFeed");tl.innerHTML="";fd.innerHTML="";
-    var done=0,feed=[];
+  var PAL=["#c4412b","#2b6a9c","#b8860b","#7a3b8f","#1f8a70","#d2691e","#c2185b","#4f6130"],lastMs={},lastCh={},sel=null,gsvg=null,NS="http://www.w3.org/2000/svg";
+  function ds(o){var d=new Date();d.setDate(d.getDate()-o);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function col(id){var n=0;for(var i=0;i<id.length;i++)n+=id.charCodeAt(i);return PAL[n%8]}
+  function mk(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e}
+  function scene(){
+    if(gsvg)return gsvg;
+    var c=$("scene").cloneNode(true);
+    c.removeAttribute("id");c.setAttribute("aria-label","Everyone in the group climbing the mountain");
+    ["#climber","#camps"].forEach(function(q){var e=c.querySelector(q);if(e)e.remove()});
+    $("tScene").appendChild(c);gsvg=c;return c;
+  }
+  function pick(id){
+    sel=id;drawTeam(lastMs,lastCh);
+    var k=$("tList").children;
+    for(var i=0;i<k.length;i++)if(k[i].getAttribute("data-id")===id)k[i].scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  function cheer(r,e){
+    fetch(base()+"/cheers/"+r.id+"/"+S.group.mid+".json",{method:"PUT",body:JSON.stringify({n:S.group.name,e:e,t:Date.now()})})
+      .then(function(){$("tSum").textContent="Sent "+e+" to "+r.name})
+      .catch(function(){$("tSum").textContent="Couldn’t send that cheer. Try again."});
+  }
+  function drawTeam(ms,ch){
+    lastMs=ms;lastCh=ch||{};
+    var tl=$("tList"),fd=$("tFeed"),done=0,feed=[],tot=0,seen={};
+    tl.innerHTML="";fd.innerHTML="";
     var rows=Object.keys(ms).map(function(id){
       var m=ms[id]||{},hs=m.habits||[],any=false,who=String(m.name||"Friend");
       if(!Array.isArray(hs))hs=Object.keys(hs).map(function(k){return hs[k]});
@@ -400,24 +437,72 @@ button{font:inherit;cursor:pointer;color:inherit}
         var l=h.l||"",gap=l?diff(today(),l):99,d=gap>1?0:Math.min(+h.d||0,100);
         if(l===today())any=true;
         if(l&&gap<=1)feed.push({who:who,h:String(h.n||""),d:d,gap:gap});
-        return {n:String(h.n||""),d:d,gap:gap,l:l};
+        tot+=d;
+        return {n:String(h.n||""),d:d,gap:gap,l:l,w:String(h.w||"").slice(0,14)};
       });
       if(any)done++;
-      return {id:id,name:who,hs:hs,top:Math.max.apply(null,[0].concat(hs.map(function(h){return h.d})))};
+      return {id:id,name:who,hs:hs,any:any,top:Math.max.apply(null,[0].concat(hs.map(function(h){return h.d})))};
     }).sort(function(a,b){return b.top-a.top});
+
+    /* shared mountain */
+    var sv=scene(),tr=sv.querySelector("path[stroke-dasharray]"),L=tr.getTotalLength();
+    [].forEach.call(sv.querySelectorAll(".mc"),function(n){n.remove()});
     rows.forEach(function(r){
-      var c=el("div","mem");
-      c.appendChild(el("b","",r.name+(r.id===S.group.mid?" (you)":"")));
+      seen[r.top]=(seen[r.top]||0)+1;var k=seen[r.top]-1;
+      var p=tr.getPointAtLength(L*r.top/100),cl=col(r.id);
+      var g=mk("g",{"class":"mc",tabindex:"0",role:"button","aria-label":r.name+", day "+r.top,transform:"translate("+(p.x+k*18).toFixed(1)+" "+p.y.toFixed(1)+")"});
+      g.appendChild(mk("circle",{cy:-14,r:5,fill:cl}));
+      g.appendChild(mk("path",{d:"M0 -9 V3 M-5 11 L0 3 L5 11 M-6 -4 L6 -4",stroke:cl,"stroke-width":3,"stroke-linecap":"round",fill:"none"}));
+      if(r.id===S.group.mid)g.appendChild(mk("circle",{cy:-4,r:15,fill:"none",stroke:cl,"stroke-width":1.5,"stroke-dasharray":"3 3"}));
+      var t=mk("text",{y:-24-(k%2)*13,"text-anchor":"middle"});t.textContent=r.name.split(" ")[0];g.appendChild(t);
+      g.onclick=function(){pick(r.id)};
+      g.onkeydown=function(e){if(e.key==="Enter")pick(r.id)};
+      sv.appendChild(g);
+    });
+
+    /* cards */
+    rows.forEach(function(r){
+      var c=el("div","mem"+(sel===r.id?" sel":"")),hd=el("div"),sw=el("span","sw");
+      c.setAttribute("data-id",r.id);sw.style.background=col(r.id);
+      hd.appendChild(sw);hd.appendChild(el("b","",r.name+(r.id===S.group.mid?" (you)":"")));c.appendChild(hd);
       if(!r.hs.length)c.appendChild(el("div","hrow hint","No shared habits yet."));
       r.hs.forEach(function(h){
-        var w=el("div","hrow"),bar=el("div","bar"),i=el("i");
+        var w=el("div","hrow"),bar=el("div","bar"),i=el("i"),dots=el("div");
         var st=h.l===today()?"✓ done today":h.gap===1?"not yet today":h.l?"streak reset":"just started";
         w.appendChild(el("div","",h.n+" · day "+h.d+" · "+st));
-        i.style.width=h.d+"%";bar.appendChild(i);w.appendChild(bar);c.appendChild(w);
+        i.style.width=h.d+"%";bar.appendChild(i);w.appendChild(bar);
+        if(h.w){dots.setAttribute("aria-label","Last 14 days");h.w.split("").forEach(function(x){dots.appendChild(el("span","dot"+(x==="1"?" on":"")))});w.appendChild(dots)}
+        c.appendChild(w);
       });
+      if(r.id!==S.group.mid){
+        var cb=el("div","cheers");
+        ["👏","🔥","💪"].forEach(function(e){var b=el("button","",e);b.setAttribute("aria-label","Send "+e+" to "+r.name);b.onclick=function(){cheer(r,e)};cb.appendChild(b)});
+        c.appendChild(cb);
+      }
       tl.appendChild(c);
     });
-    $("tSum").textContent=done+" of "+rows.length+" done today"+(rows.length<2?" · invite friends to join you":"");
+
+    /* insights */
+    var r0=rows[0],r1=rows[1],ins=[],late=[];
+    $("tStats").innerHTML="";
+    [[tot,"days climbed together"],[done+"/"+rows.length,"done today"],[r0?r0.top:0,"highest day"]].forEach(function(a){
+      var x=el("div","stat");x.appendChild(el("b","",String(a[0])));x.appendChild(el("span","",a[1]));$("tStats").appendChild(x)});
+    if(r0&&r1){
+      if(r0.top>r1.top)ins.push("🏔️ "+r0.name+" leads by "+(r0.top-r1.top)+" day"+(r0.top-r1.top>1?"s":"")+".");
+      else if(r0.top>0)ins.push("🤝 "+r0.name+" and "+r1.name+" are neck and neck.");
+    }
+    if(rows.length>1&&done===rows.length)ins.push("🎌 Everyone has climbed today.");
+    else{rows.forEach(function(r){if(r.hs.length&&!r.any)late.push(r.id===S.group.mid?"you":r.name)});
+      if(late.length)ins.push("⏳ Still to climb today: "+late.join(", ")+".")}
+    if(r0&&r0.top>0&&r0.top<100){var nx=Math.ceil((r0.top+1)/10)*10,dd=nx-r0.top;ins.push("⛺ "+r0.name+" is "+dd+" day"+(dd>1?"s":"")+" from the next camp.")}
+    $("tIns").innerHTML="";ins.forEach(function(x){$("tIns").appendChild(el("li","",x))});
+
+    /* cheers for me */
+    var mine=lastCh[S.group.mid]||{},cl2=[];
+    Object.keys(mine).forEach(function(k){var c=mine[k];if(c&&Date.now()-(+c.t||0)<864e5)cl2.push(String(c.n||"A friend").slice(0,20)+" "+String(c.e||"").slice(0,4))});
+    $("tCheer").hidden=!cl2.length;$("tCheer").textContent="Cheers for you: "+cl2.join(" · ");
+
+    $("tSum").textContent=rows.length<2?"Invite friends to join the climb.":"Tap a climber on the mountain to jump to their card.";
     feed.sort(function(a,b){return a.gap-b.gap}).slice(0,8).forEach(function(f){
       fd.appendChild(el("li","",f.who+" · "+f.h+" · day "+f.d+" · "+(f.gap===0?"today":"yesterday")));
     });
